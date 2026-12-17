@@ -1062,7 +1062,7 @@
         /* ===== MODE SELECTION ===== */
         .mode-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 24px;
             margin-top: 20px;
         }
@@ -1105,6 +1105,10 @@
             background: linear-gradient(135deg, rgba(239, 68, 68, 0.15), rgba(220, 38, 38, 0.1));
         }
 
+        .mode-card.grupinho::before {
+            background: linear-gradient(135deg, rgba(167, 139, 250, 0.18), rgba(124, 58, 237, 0.12));
+        }
+
         .mode-card:hover {
             transform: translateY(-8px);
             border-color: rgba(255, 255, 255, 0.25);
@@ -1136,6 +1140,11 @@
         .mode-card.selected.familia {
             border-color: #ef4444;
             box-shadow: 0 8px 40px rgba(239, 68, 68, 0.3);
+        }
+
+        .mode-card.selected.grupinho {
+            border-color: #a78bfa;
+            box-shadow: 0 8px 40px rgba(167, 139, 250, 0.3);
         }
 
         .mode-card.selected::before {
@@ -1171,6 +1180,10 @@
 
         .mode-card.familia .mode-title {
             color: #fca5a5;
+        }
+
+        .mode-card.grupinho .mode-title {
+            color: #c4b5fd;
         }
 
         .mode-card .mode-desc {
@@ -1212,6 +1225,11 @@
         .mode-card.familia .mode-badge {
             background: rgba(239, 68, 68, 0.2);
             color: #fca5a5;
+        }
+
+        .mode-card.grupinho .mode-badge {
+            background: rgba(167, 139, 250, 0.2);
+            color: #c4b5fd;
         }
 
         .mode-card.profile::before {
@@ -1423,6 +1441,12 @@
             color: #fca5a5;
         }
 
+        .selected-mode-banner.grupinho {
+            background: rgba(167, 139, 250, 0.15);
+            border: 1px solid rgba(167, 139, 250, 0.3);
+            color: #c4b5fd;
+        }
+
         /* ===== SLIDESHOW STYLES ===== */
         .slideshow-container {
             max-width: 900px;
@@ -1477,6 +1501,9 @@
         }
 
         @media (max-width: 768px) {
+            .mode-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
             .lobby-grid {
                 grid-template-columns: 1fr;
             }
@@ -1491,6 +1518,12 @@
             }
             .podium-section {
                 padding: 0 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .mode-grid {
+                grid-template-columns: 1fr;
             }
         }
     </style>
@@ -1516,7 +1549,7 @@
                 <div class="subtitle">Escolha o modo de jogo</div>
             </div>
 
-            <div class="mode-grid" style="grid-template-columns: 1fr 1fr 1fr 1fr 1fr;">
+            <div class="mode-grid">
                 <div class="mode-card neural" onclick="selectMode('neural')" id="mode-neural">
                     <div class="mode-icon">🧠</div>
                     <div class="mode-title">Redes Neurais</div>
@@ -1540,6 +1573,12 @@
                     <div class="mode-title">Família</div>
                     <div class="mode-desc">10 perguntas sobre momentos e curiosidades da família!</div>
                     <div class="mode-badge">10 perguntas fixas</div>
+                </div>
+                <div class="mode-card grupinho" onclick="selectMode('grupinho')" id="mode-grupinho">
+                    <div class="mode-icon">🧑‍🤝‍🧑</div>
+                    <div class="mode-title">Grupinho</div>
+                    <div class="mode-desc">27 perguntas sobre histórias e curiosidades do grupinho!</div>
+                    <div class="mode-badge">27 perguntas fixas</div>
                 </div>
                 <div class="mode-card profile" onclick="selectMode('profile')" id="mode-profile">
                     <div class="mode-icon">🕵️</div>
@@ -2035,6 +2074,9 @@
             } else if (mode === 'familia') {
                 icon.textContent = '👨‍👩‍👧‍👦';
                 text.textContent = 'Modo: Família';
+            } else if (mode === 'grupinho') {
+                icon.textContent = '🧑‍🤝‍🧑';
+                text.textContent = 'Modo: Grupinho';
             } else if (mode === 'english') {
                 icon.textContent = '🇺🇸';
                 text.textContent = 'Mode: English Quiz';
@@ -2227,13 +2269,17 @@
 
         let slideshowPhotos = [];
         let slideshowIndex = 0;
+        let slideshowPhotoDirectory = 'fotos';
         let familiaAudio = null;
         let familiaPlaylist = [];
         let familiaTrackIndex = 0;
+        let familiaMusicDirectory = 'musicas';
 
-        async function loadFamiliaPlaylist() {
+        async function loadFamiliaPlaylist(isGrupinho = false) {
+            familiaMusicDirectory = isGrupinho ? 'grupinho/musicas' : 'musicas';
             try {
-                const res = await fetch('/api/musicas');
+                const endpoint = isGrupinho ? '/api/grupinho/musicas' : '/api/musicas';
+                const res = await fetch(endpoint);
                 familiaPlaylist = await res.json();
             } catch(e) {
                 familiaPlaylist = [];
@@ -2253,7 +2299,7 @@
             if (familiaAudio) {
                 familiaAudio.pause();
             }
-            familiaAudio = new Audio('/musicas/' + encodeURIComponent(familiaPlaylist[familiaTrackIndex]));
+            familiaAudio = new Audio(`/${familiaMusicDirectory}/` + encodeURIComponent(familiaPlaylist[familiaTrackIndex]));
             familiaAudio.addEventListener('ended', () => {
                 familiaTrackIndex++;
                 playFamiliaTrack();
@@ -2283,16 +2329,17 @@
             const existingPhotoBtn = document.getElementById('btn-show-photos');
             if (existingPhotoBtn) existingPhotoBtn.remove();
 
-            if (gameMode === 'familia') {
-                await loadFamiliaPlaylist();
+            if (gameMode === 'familia' || gameMode === 'grupinho') {
+                const isGrupinho = gameMode === 'grupinho';
+                await loadFamiliaPlaylist(isGrupinho);
                 playFamiliaMusic();
 
                 const photoBtn = document.createElement('button');
                 photoBtn.id = 'btn-show-photos';
                 photoBtn.className = 'btn btn-success';
-                photoBtn.innerHTML = '📸 Ver Fotos da Família';
+                photoBtn.innerHTML = isGrupinho ? '📸 Ver Fotos do Grupinho' : '📸 Ver Fotos da Família';
                 photoBtn.style.marginLeft = '12px';
-                photoBtn.onclick = startSlideshow;
+                photoBtn.onclick = () => startSlideshow(isGrupinho);
                 btnContainer.appendChild(photoBtn);
             }
 
@@ -2338,6 +2385,7 @@
         function restartGame() {
             // Stop familia music if playing
             stopFamiliaMusic();
+            stopSlideshow();
             ws.send(JSON.stringify({ type: 'restart-game' }));
         }
 
@@ -2365,9 +2413,15 @@
         }
 
         // ===== SLIDESHOW FUNCTIONS =====
-        async function startSlideshow() {
+        let slideshowInterval = null;
+        let slideshowFinished = false;
+
+        async function startSlideshow(isGrupinho = false) {
+            stopSlideshow();
+            slideshowPhotoDirectory = isGrupinho ? 'grupinho/fotos' : 'fotos';
             try {
-                const res = await fetch('/api/fotos');
+                const endpoint = isGrupinho ? '/api/grupinho/fotos' : '/api/fotos';
+                const res = await fetch(endpoint);
                 slideshowPhotos = await res.json();
             } catch(e) {
                 slideshowPhotos = [];
@@ -2376,9 +2430,42 @@
                 alert('Nenhuma foto encontrada!');
                 return;
             }
+            for (let i = slideshowPhotos.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [slideshowPhotos[i], slideshowPhotos[j]] = [slideshowPhotos[j], slideshowPhotos[i]];
+            }
             slideshowIndex = 0;
+            slideshowFinished = false;
             showScreen('screen-slideshow');
             updateSlideshow();
+            scheduleSlideshowAdvance();
+        }
+
+        function scheduleSlideshowAdvance() {
+            if (slideshowInterval !== null) {
+                clearInterval(slideshowInterval);
+                slideshowInterval = null;
+            }
+            if (slideshowPhotos.length < 2) return;
+
+            slideshowInterval = setInterval(() => {
+                if (slideshowIndex >= slideshowPhotos.length - 1) {
+                    slideshowFinished = true;
+                    stopSlideshow();
+                    updateSlideshow();
+                    return;
+                }
+                slideshowIndex++;
+                updateSlideshow();
+            }, 2000);
+        }
+
+        function stopSlideshow() {
+            if (slideshowInterval !== null) {
+                clearInterval(slideshowInterval);
+                slideshowInterval = null;
+            }
+            document.getElementById('slideshow-video').pause();
         }
 
         function updateSlideshow() {
@@ -2391,7 +2478,7 @@
             if (isVideo) {
                 img.style.display = 'none';
                 video.style.display = 'block';
-                video.src = '/fotos/' + encodeURIComponent(file);
+                video.src = `/${slideshowPhotoDirectory}/` + encodeURIComponent(file);
                 video.load();
             } else {
                 video.style.display = 'none';
@@ -2399,26 +2486,28 @@
                 img.style.display = 'block';
                 img.style.opacity = '0';
                 setTimeout(() => {
-                    img.src = '/fotos/' + encodeURIComponent(file);
+                    img.src = `/${slideshowPhotoDirectory}/` + encodeURIComponent(file);
                     img.onload = () => { img.style.opacity = '1'; };
                 }, 150);
             }
             counter.textContent = (slideshowIndex + 1) + ' / ' + slideshowPhotos.length;
-            document.getElementById('btn-prev').disabled = slideshowIndex === 0;
-            document.getElementById('btn-next-slide').disabled = slideshowIndex === slideshowPhotos.length - 1;
+            document.getElementById('btn-prev').disabled = slideshowFinished || slideshowIndex === 0;
+            document.getElementById('btn-next-slide').disabled = slideshowFinished || slideshowIndex === slideshowPhotos.length - 1;
         }
 
         function slideshowPrev() {
-            if (slideshowIndex > 0) {
+            if (!slideshowFinished && slideshowIndex > 0) {
                 slideshowIndex--;
                 updateSlideshow();
+                scheduleSlideshowAdvance();
             }
         }
 
         function slideshowNext() {
-            if (slideshowIndex < slideshowPhotos.length - 1) {
+            if (!slideshowFinished && slideshowIndex < slideshowPhotos.length - 1) {
                 slideshowIndex++;
                 updateSlideshow();
+                scheduleSlideshowAdvance();
             }
         }
 

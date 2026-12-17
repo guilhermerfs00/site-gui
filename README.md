@@ -84,3 +84,9 @@ npm run stop
 - O link público muda a cada vez que o túnel é iniciado.
 - O túnel é temporário e gratuito, sem necessidade de conta.
 - Para uso permanente, considere hospedagem em Vercel, Netlify ou VPS.
+
+### Fotos e músicas dos quizzes
+
+- Família: coloque fotos e vídeos em `public/fotos/` e músicas MP3 em `public/musicas/`.
+- Grupinho: coloque fotos e vídeos em `public/grupinho/fotos/` e músicas MP3 em `public/grupinho/musicas/`.
+- Os arquivos são carregados automaticamente. Fotos aceitam JPG, JPEG, PNG, GIF, WEBP e MP4; músicas aceitam MP3.

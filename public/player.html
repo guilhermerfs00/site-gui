@@ -1234,7 +1234,9 @@
         let ws = null;
         let playerName = '';
         let playerId = null;
+        let playerJoinPending = false;
         let timerInterval = null;
+        let resultDisplayTimeout = null;
         let currentTimeLimit = 15;
         let currentTime = 15;
         let selectedAnswer = null;
@@ -1250,6 +1252,7 @@
 
             ws.onopen = () => {
                 console.log('Conectado ao servidor');
+                requestPlayerJoin();
             };
 
             ws.onmessage = (event) => {
@@ -1259,6 +1262,8 @@
 
             ws.onclose = () => {
                 console.log('Desconectado');
+                playerId = null;
+                playerJoinPending = false;
                 setTimeout(connect, 3000);
             };
 
@@ -1271,6 +1276,7 @@
         function handleMessage(msg) {
             switch (msg.type) {
                 case 'joined':
+                    playerJoinPending = false;
                     playerId = msg.id;
                     playerName = msg.name;
                     document.getElementById('waiting-name').textContent = playerName;
@@ -1280,6 +1286,7 @@
                     break;
 
                 case 'error':
+                    playerJoinPending = false;
                     showError(msg.message);
                     break;
 
@@ -1308,8 +1315,10 @@
                     break;
 
                 case 'game-reset':
+                    clearResultDisplayTimeout();
                     totalScore = 0;
                     showScreen('screen-reset');
+                    requestPlayerJoin();
                     break;
 
                 // ===== PROFILE MESSAGES =====
@@ -1339,6 +1348,9 @@
             } else if (mode === 'familia') {
                 badge.className = 'mode-info-badge familia';
                 badge.innerHTML = '👨‍👩‍👧‍👦 Modo: Família';
+            } else if (mode === 'grupinho') {
+                badge.className = 'mode-info-badge familia';
+                badge.innerHTML = '🧑‍🤝‍🧑 Modo: Grupinho';
             } else if (mode === 'english') {
                 badge.className = 'mode-info-badge english';
                 badge.innerHTML = '🇺🇸 Mode: English Quiz';
@@ -1358,6 +1370,13 @@
             document.getElementById(id).classList.add('active');
         }
 
+        function clearResultDisplayTimeout() {
+            if (resultDisplayTimeout !== null) {
+                clearTimeout(resultDisplayTimeout);
+                resultDisplayTimeout = null;
+            }
+        }
+
         // ===== JOIN =====
         function joinGame() {
             const input = document.getElementById('nickname-input');
@@ -1369,11 +1388,19 @@
                 return;
             }
 
-            if (ws && ws.readyState === WebSocket.OPEN) {
-                ws.send(JSON.stringify({ type: 'player-join', name: name }));
-            } else {
+            playerName = name;
+            requestPlayerJoin();
+        }
+
+        function requestPlayerJoin() {
+            if (!playerName || playerId !== null || playerJoinPending) return;
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
                 showError('Sem conexão com o servidor!');
+                return;
             }
+
+            playerJoinPending = true;
+            ws.send(JSON.stringify({ type: 'player-join', name: playerName }));
         }
 
         document.getElementById('nickname-input').addEventListener('keypress', (e) => {
@@ -1417,6 +1444,7 @@
 
         // ===== QUESTION =====
         function showQuestion(msg) {
+            clearResultDisplayTimeout();
             if (timerInterval) clearInterval(timerInterval);
             selectedAnswer = null;
 
@@ -1499,6 +1527,7 @@
 
         // ===== RESULT =====
         function showResult(msg) {
+            clearResultDisplayTimeout();
             if (timerInterval) {
                 clearInterval(timerInterval);
                 timerInterval = null;
@@ -1520,7 +1549,8 @@
             });
 
             // After brief delay, show result screen
-            setTimeout(() => {
+            resultDisplayTimeout = setTimeout(() => {
+                resultDisplayTimeout = null;
                 totalScore = msg.totalScore;
                 showScreen('screen-result');
 
@@ -1572,6 +1602,7 @@
         let slideshowIndex = 0;
 
         function showFinal(msg) {
+            clearResultDisplayTimeout();
             if (timerInterval) {
                 clearInterval(timerInterval);
                 timerInterval = null;

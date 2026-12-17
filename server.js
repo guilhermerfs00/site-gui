@@ -150,6 +150,149 @@ const familiaQuestions = [
     }
 ];
 
+const grupinhoQuestions = [
+    {
+        question: "Quantas pessoas tem atualmente no grupinho?",
+        options: ["10", "15", "14", "18"],
+        correct: 1
+    },
+    {
+        question: "Em que ano o grupinho foi criado?",
+        options: ["2016", "2020", "2021", "2024"],
+        correct: 1
+    },
+    {
+        question: "Quem é o mascote do grupinho?",
+        options: ["guan", "Angu", "Salsicha", "Doguerson"],
+        correct: 1
+    },
+    {
+        question: "Qual foi o tema da primeira festa na casa da vó da Belinha?",
+        options: ["Halloween", "Festa Junina", "Despedida de solteiro", "Não teve tema"],
+        correct: 0
+    },
+    {
+        question: "Quem foi o vencedor de GymRats?",
+        options: ["Gui", "Alex", "Pedro", "Belinha"],
+        correct: 3
+    },
+    {
+        question: "Qual é o famoso número do endereço da Rua Litorânea?",
+        options: ["114", "212", "112", "202"],
+        correct: 2
+    },
+    {
+        question: "Quantos atleticanos declarados tem no grupinho?",
+        options: ["7", "10", "5", "6"],
+        correct: 1
+    },
+    {
+        question: "Qual foi o objeto atingido pela cabeça do Pedro?",
+        options: ["Portão", "Pá", "Placa", "Grade"],
+        correct: 2
+    },
+    {
+        question: "Onde eram os primeiros rolês do grupinho?",
+        options: ["Burgueria", "Altas Horas", "Charada", "Chalezinho"],
+        correct: 0
+    },
+    {
+        question: "Qual era o rival do Galo na final da Sul-Americana que assistimos na Litorânea 112?",
+        options: ["Boca Juniors", "River", "Lanús", "Raja Casablanca"],
+        correct: 2
+    },
+    {
+        question: "Quem não pulou de Bang Jump?",
+        options: ["Ju", "Dudu", "Pedro", "Gui"],
+        correct: 3
+    },
+    {
+        question: "Qual NÃO faz parte dos checks da Ju (descrição do grupinho)?",
+        options: ["Luz Apagada", "Ficar Bêbado", "Tocar Sertanejo", "Tirar as Cadeiras"],
+        correct: 0
+    },
+    {
+        question: "Quem é conhecido como 'menino da academia' e é o mais fitness do grupinho?",
+        options: ["Pedro", "Gui", "Alex", "Túlio"],
+        correct: 0
+    },
+    {
+        question: "Qual apelido do Alex dado pelos homens?",
+        options: ["Alex Tyson", "Alex Doidão", "Alex Lutador", "Alex Joelhinho"],
+        correct: 0
+    },
+    {
+        question: "Quem é a inimiga do fim?",
+        options: ["Ana", "Raissa", "Belinha", "Bruninha"],
+        correct: 2
+    },
+    {
+        question: "Quem é viciada em Xeque-Mate?",
+        options: ["Ana", "Ju", "Maria", "Raissa"],
+        correct: 2
+    },
+    {
+        question: "Quem foi a garota-propaganda do Rod?",
+        options: ["Ana", "Sara", "Maria", "Raissa"],
+        correct: 3
+    },
+    {
+        question: "Para onde foi o primeiro intercâmbio do Dudu?",
+        options: ["EUA", "Canadá", "França", "Irlanda"],
+        correct: 1
+    },
+    {
+        question: "Qual foi o nome dado no copo do grupinho para o Gui?",
+        options: ["Garoto de Programa", "Guibeto", "Tiozão", "Interpig"],
+        correct: 3
+    },
+    {
+        question: "Complete a frase do Jonathan: FUCK ___",
+        options: ["BRASIL", "PEAKBLINDER", "YOU", "IT"],
+        correct: 1
+    },
+    {
+        question: "Quem é a mais funkeira do grupo?",
+        options: ["Ana", "Ju", "Bruninha", "Maria"],
+        correct: 0
+    },
+    {
+        question: "Quem estava dirigindo o carro com o Alex no capô?",
+        options: ["Sara", "Ju", "Ana", "Belinha"],
+        correct: 0
+    },
+    {
+        question: "Quais são os ingredientes principais do famoso chevete do Felix?",
+        options: [
+            "Vodka, energético e suco Tang",
+            "Gin, soda e Monin",
+            "Corote e suco de baunilha em pó",
+            "Cerveja, vodka e gin"
+        ],
+        correct: 2
+    },
+    {
+        question: "Quem foi a única pessoa do Brasil que bebeu Budweiser mais que 100 vezes?",
+        options: ["Pedro", "Jonathan", "Ju", "Sara"],
+        correct: 2
+    },
+    {
+        question: "Quem nunca deixou ninguém no vácuo?",
+        options: ["Belinha", "Ana", "Bruninha", "Raissa"],
+        correct: 2
+    },
+    {
+        question: "Quem é o maior dançarino tiktoker do grupinho?",
+        options: ["Túlio", "Pedro", "Felix", "Romulo"],
+        correct: 0
+    },
+    {
+        question: "Quem eu quase esqueci de colocar nesse quiz?",
+        options: ["Pedro", "Ronulo", "Dudu", "Gui"],
+        correct: 1
+    }
+];
+
 const randomQuestions = [
     {
         question: "Qual é o maior planeta do Sistema Solar?",
@@ -1029,13 +1172,16 @@ function handleAnswer(playerId, answerIndex) {
     });
 
     if (answeredCount === game.players.size) {
-        clearTimeout(game.questionTimer);
-        setTimeout(() => endQuestion(), 800);
+        endQuestion();
     }
 }
 
 function endQuestion() {
-    if (game.phase === 'results') return;
+    if (game.phase !== 'question') return;
+    if (game.questionTimer) {
+        clearTimeout(game.questionTimer);
+        game.questionTimer = null;
+    }
     game.phase = 'results';
 
     const q = questions[game.currentQuestion];
@@ -1138,11 +1284,13 @@ function resetGame() {
 // ==================== HTTP SERVER ====================
 const server = http.createServer((req, res) => {
     let url = req.url.split('?')[0];
-    if (url === '/') url = '/futebol.html';
+    if (url === '/') url = '/index.html';
 
     // API to list fotos
-    if (url === '/api/fotos') {
-        const fotosDir = path.join(__dirname, 'public', 'fotos');
+    if (url === '/api/fotos' || url === '/api/grupinho/fotos') {
+        const fotosDir = url === '/api/grupinho/fotos'
+            ? path.join(__dirname, 'public', 'grupinho', 'fotos')
+            : path.join(__dirname, 'public', 'fotos');
         fs.readdir(fotosDir, (err, files) => {
             if (err) {
                 res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -1157,8 +1305,10 @@ const server = http.createServer((req, res) => {
     }
 
     // API to list musicas
-    if (url === '/api/musicas') {
-        const musicasDir = path.join(__dirname, 'public', 'musicas');
+    if (url === '/api/musicas' || url === '/api/grupinho/musicas') {
+        const musicasDir = url === '/api/grupinho/musicas'
+            ? path.join(__dirname, 'public', 'grupinho', 'musicas')
+            : path.join(__dirname, 'public', 'musicas');
         fs.readdir(musicasDir, (err, files) => {
             if (err) {
                 res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -2965,6 +3115,8 @@ wss.on('connection', (ws) => {
                             questions = [...neuralNetQuestions];
                         } else if (msg.mode === 'familia') {
                             questions = [...familiaQuestions];
+                        } else if (msg.mode === 'grupinho') {
+                            questions = [...grupinhoQuestions];
                         } else if (msg.mode === 'english') {
                             questions = shuffleArray(englishQuestions).slice(0, 10);
                         } else if (msg.mode === 'profile') {
@@ -3061,7 +3213,8 @@ wss.on('connection', (ws) => {
                 game.players.forEach(p => { if (p.answered) answeredCount++; });
                 if (totalPlayers > 0 && answeredCount === totalPlayers) {
                     clearTimeout(game.questionTimer);
-                    setTimeout(() => endQuestion(), 500);
+                    game.questionTimer = null;
+                    endQuestion();
                 }
             }
         }
